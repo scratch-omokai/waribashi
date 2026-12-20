@@ -7,7 +7,7 @@
   var dict = {
     ja: {
       title: 'わりばし', linkRules: 'あそびかた',
-      hSettings: '■ 設定', hGame: '■ 対戦', hMoves: '■ 手を選ぶ', hLog: '■ 記録', hRules: '■ あそびかた',
+      hSettings: '■ 設定', hGame: '■ 対戦', hMoves: '■ 手の一覧(ここからも選べます)', hLog: '■ 記録', hRules: '■ あそびかた',
       lblMode: '対戦モード', optBot: 'BOTと対戦', optLocal: 'ふたりで対戦(同じ画面)',
       lblSide: 'あなたの順番', optFirst: '先攻', optSecond: '後攻',
       lblLevel: 'BOTの強さ', lvEasy: 'かんたん', lvNormal: 'ふつう', lvHard: 'つよい', lvMax: 'さいきょう',
@@ -28,11 +28,18 @@
       posDraw: 'この局面は、最善を尽くすと<b>引き分け</b>です。',
       posLose: function (d) { return 'この局面は、相手が最善を尽くすと<b>負け</b>です(最長' + d + '手)。'; },
       bestLabel: '最善手: ', startLog: 'ゲーム開始',
-      confirmSurrender: '本当に降参しますか?'
+      confirmSurrender: '本当に降参しますか?',
+      lastMove: '直前の手: ', noLast: 'まだ手はありません',
+      howto: 'あそびかた: ①自分の手をクリック → ②攻撃するなら相手の手を、指を移すなら自分のもう片方の手をクリック。',
+      selecting: function (h, n) { return h + '(' + n + '本)を選択中です。攻撃するなら相手の手を、指を移すなら自分のもう片方の手をクリックしてください。もう一度クリックすると選択をやめます。'; },
+      choose: '自分の手をクリックして選んでください。(下の一覧からも選べます)',
+      howMany: '何本移しますか?',
+      moveOpt: function (k, a, b) { return k + '本移す → 左' + a + '本・右' + b + '本'; },
+      lblHandLast: '直前の手',
     },
     en: {
       title: 'Waribashi', linkRules: 'How to play',
-      hSettings: '■ Settings', hGame: '■ Game', hMoves: '■ Choose a move', hLog: '■ Log', hRules: '■ How to play',
+      hSettings: '■ Settings', hGame: '■ Game', hMoves: '■ Move list (you can also choose here)', hLog: '■ Log', hRules: '■ How to play',
       lblMode: 'Mode', optBot: 'Play against BOT', optLocal: 'Two players (same screen)',
       lblSide: 'Your turn order', optFirst: 'First', optSecond: 'Second',
       lblLevel: 'BOT level', lvEasy: 'Easy', lvNormal: 'Normal', lvHard: 'Hard', lvMax: 'Perfect',
@@ -53,7 +60,14 @@
       posDraw: 'With best play this position is a <b>draw</b>.',
       posLose: function (d) { return 'Against best play this position is a <b>loss</b> (longest: ' + d + ' moves).'; },
       bestLabel: 'Best: ', startLog: 'Game started',
-      confirmSurrender: 'Really surrender?'
+      confirmSurrender: 'Really surrender?',
+      lastMove: 'Last move: ', noLast: 'No moves yet',
+      howto: 'How to move: (1) click one of your hands, then (2) click an opponent hand to attack, or your other hand to move fingers.',
+      selecting: function (h, n) { return h + ' (' + n + ') selected. Click an opponent hand to attack, or your other hand to move fingers. Click again to cancel.'; },
+      choose: 'Click one of your hands. (You can also pick from the list below.)',
+      howMany: 'How many fingers to move?',
+      moveOpt: function (k, a, b) { return 'Move ' + k + ' → Left ' + a + ', Right ' + b; },
+      lblHandLast: 'last move',
     }
   };
 
@@ -100,7 +114,8 @@
       humanSide: parseInt($('side').value, 10),
       level: $('level').value,
       hands: [[1, 1], [1, 1]], turn: 0,
-      over: false, result: '', counts: {}, log: [], busy: false
+      over: false, result: '', counts: {}, log: [], busy: false,
+      sel: null, pick: null, last: null
     };
     S.counts[W.positionKey(S.hands[0], S.hands[1], 0)] = 1;
     addLog(t('startLog'));
@@ -113,6 +128,10 @@
   function playMove(mv) {
     var me = S.hands[S.turn], opp = S.hands[1 - S.turn];
     addLog(pfull(S.turn) + ': ' + moveText(mv, me, opp));
+    S.last = { text: pfull(S.turn) + ': ' + moveText(mv, me, opp), changed: {} };
+    S.last.changed[S.turn] = mv.type === 'split' ? [0, 1] : [];
+    S.last.changed[1 - S.turn] = mv.type === 'attack' ? [mv.to] : [];
+    S.sel = null; S.pick = null;
     S.hands[S.turn] = mv.me;
     S.hands[1 - S.turn] = mv.opp;
     if (W.isDead(mv.opp)) {
@@ -150,14 +169,73 @@
     }, 650);
   }
 
+  /* ---- clicking hands ---- */
+  function splitOptions(f) {
+    var me = S.hands[S.turn], opp = S.hands[1 - S.turn], t2 = 1 - f, out = [];
+    for (var k = 1; k <= me[f]; k++) {
+      var nm = [me[0], me[1]];
+      nm[f] = me[f] - k;
+      nm[t2] = (me[t2] + k) % 5;
+      if (W.isDead(nm)) continue;
+      var a = nm[0] <= nm[1] ? nm : [nm[1], nm[0]], b = me[0] <= me[1] ? me : [me[1], me[0]];
+      if (a[0] === b[0] && a[1] === b[1]) continue;
+      out.push({ type: 'split', from: f, to: t2, k: k, me: nm, opp: [opp[0], opp[1]] });
+    }
+    return out;
+  }
+  function onHand(p, i) {
+    if (!isHumanTurn()) return;
+    var me = S.hands[S.turn], opp = S.hands[1 - S.turn];
+    if (p === S.turn) {
+      if (S.sel === null) {
+        if (me[i] > 0) { S.sel = i; S.pick = null; }
+      } else if (S.sel === i) {
+        S.sel = null; S.pick = null;
+      } else {
+        var opts = splitOptions(S.sel);
+        if (opts.length === 1) { playMove(opts[0]); return; }
+        if (opts.length > 1) { S.pick = opts; }
+        else if (me[i] > 0) { S.sel = i; S.pick = null; }
+      }
+    } else if (S.sel !== null && opp[i] > 0) {
+      var no = [opp[0], opp[1]];
+      no[i] = (opp[i] + me[S.sel]) % 5;
+      playMove({ type: 'attack', from: S.sel, to: i, me: [me[0], me[1]], opp: no });
+      return;
+    }
+    render();
+  }
+
   /* ---- rendering ---- */
   function handBox(p, i) {
     var n = S.hands[p][i];
+    var human = isHumanTurn(), mine = human && p === S.turn, theirs = human && p !== S.turn;
+    var cls = 'hand' + (n === 0 ? ' dead' : '');
+    var changed = S.last && S.last.changed[p] && S.last.changed[p].indexOf(i) >= 0;
+    if (changed) cls += ' changed';
+    var clickable = false;
+    if (mine) {
+      if (n > 0) clickable = true;
+      if (S.sel === i) cls += ' sel';
+      else if (S.sel !== null && (splitOptions(S.sel).length > 0)) { cls += ' target'; clickable = true; }
+    } else if (theirs && S.sel !== null && n > 0) {
+      cls += ' target'; clickable = true;
+    }
+    if (clickable) cls += ' clickable';
     var d = document.createElement('div');
-    d.className = 'hand' + (n === 0 ? ' dead' : '');
+    d.className = cls;
     var f = '';
     for (var k = 1; k <= 4; k++) f += '<i class="' + (k <= n ? 'on' : '') + '"></i>';
-    d.innerHTML = '<div class="lab">' + hn(i) + '</div><div class="num">' + n + '</div><div class="fingers">' + f + '</div>';
+    d.innerHTML = '<div class="lab">' + hn(i) + '</div><div class="num">' + n + '</div><div class="fingers">' + f + '</div>' +
+      '<div class="lastmark">' + (changed ? '▲ ' + t('lblHandLast') : '&nbsp;') + '</div>';
+    if (clickable) {
+      d.tabIndex = 0;
+      d.setAttribute('role', 'button');
+      d.addEventListener('click', function () { onHand(p, i); });
+      d.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onHand(p, i); }
+      });
+    }
     return d;
   }
   function renderHands(el, p) {
@@ -191,6 +269,30 @@
     var c = S.counts[W.positionKey(S.hands[0], S.hands[1], S.turn)] || 0;
     if (!S.over && c >= 2) msg += '<span class="rep">' + t('rep', c) + '</span>';
     st.innerHTML = msg;
+
+    // last move
+    $('lastmove').textContent = t('lastMove') + (S.last ? S.last.text : t('noLast'));
+
+    // guidance / split chooser
+    var pk = $('pick');
+    pk.innerHTML = '';
+    if (isHumanTurn()) {
+      if (S.pick) {
+        var q = document.createElement('div');
+        q.textContent = t('howMany');
+        pk.appendChild(q);
+        S.pick.forEach(function (o) {
+          var bt = document.createElement('button');
+          bt.textContent = t('moveOpt', o.k, o.me[0], o.me[1]);
+          bt.addEventListener('click', function () { if (isHumanTurn()) playMove(o); });
+          pk.appendChild(bt);
+        });
+      } else if (S.sel !== null) {
+        pk.textContent = t('selecting', hn(S.sel), S.hands[S.turn][S.sel]);
+      } else {
+        pk.textContent = t('choose');
+      }
+    }
 
     // moves & hint
     var human = isHumanTurn();

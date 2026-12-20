@@ -144,3 +144,14 @@ body[data-lang="en"] .ja { display: none; }
   .hand { width: 46%; }
   #settings th { width: 7em; }
 }
+
+/* hand interaction */
+.hand .lastmark { font-size: 12px; color: #a04000; min-height: 1.3em; }
+.hand.changed { background: #ffe2b0; border-color: #fff0d0 #a05a00 #a05a00 #fff0d0; }
+.hand.clickable { cursor: pointer; }
+.hand.clickable:hover { background: #e4e8ff; }
+.hand.sel { outline: 3px solid #0000cc; outline-offset: 2px; background: #cfd8ff; }
+.hand.target { outline: 3px dashed #008800; outline-offset: 2px; }
+.lastmove { font-size: 14px; background: #fffbe6; border-top: 1px dotted var(--shadow); }
+#pick { margin: 6px 0; padding: 6px 8px; background: #eef4ff; border: 1px solid #99a; min-height: 2.4em; }
+#pick button { margin: 4px 6px 0 0; }
