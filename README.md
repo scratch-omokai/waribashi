@@ -48,4 +48,3 @@
 - `style.css` … 見た目
 - `engine.js` … ルール、最善手の解析、BOT
 - `app.js` … 画面の動作、日英切り替え
->>>>>>> f794a37 (many changes)
