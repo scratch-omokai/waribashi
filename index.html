@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>わりばし / Waribashi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-lang="ja">
+<div id="wrap">
+
+<h1 id="banner"><span data-i18n="title">わりばし</span></h1>
+<p class="center small">
+  [ <a href="#" id="lang-ja">日本語</a> | <a href="#" id="lang-en">English</a> ]
+  [ <a href="#rules" data-i18n="linkRules">あそびかた</a> ]
+</p>
+<hr>
+
+<h2 data-i18n="hSettings">■ 設定</h2>
+<table class="plain" id="settings">
+  <tr>
+    <th data-i18n="lblMode">対戦モード</th>
+    <td>
+      <select id="mode">
+        <option value="bot" data-i18n="optBot">BOTと対戦</option>
+        <option value="local" data-i18n="optLocal">ふたりで対戦(同じ画面)</option>
+      </select>
+    </td>
+  </tr>
+  <tr class="botonly">
+    <th data-i18n="lblSide">あなたの順番</th>
+    <td>
+      <select id="side">
+        <option value="0" data-i18n="optFirst">先攻</option>
+        <option value="1" data-i18n="optSecond">後攻</option>
+      </select>
+    </td>
+  </tr>
+  <tr class="botonly">
+    <th data-i18n="lblLevel">BOTの強さ</th>
+    <td>
+      <select id="level">
+        <option value="easy" data-i18n="lvEasy">かんたん</option>
+        <option value="normal" selected data-i18n="lvNormal">ふつう</option>
+        <option value="hard" data-i18n="lvHard">つよい</option>
+        <option value="max" data-i18n="lvMax">さいきょう</option>
+      </select>
+    </td>
+  </tr>
+  <tr>
+    <th></th>
+    <td><button id="start" data-i18n="btnStart">この設定ではじめる</button></td>
+  </tr>
+</table>
+
+<h2 data-i18n="hGame">■ 対戦</h2>
+<table class="plain" id="board">
+  <tr><td id="top-name" class="pname"></td></tr>
+  <tr><td><div class="hands" id="top-hands"></div></td></tr>
+  <tr><td id="status" class="status"></td></tr>
+  <tr><td><div class="hands" id="bottom-hands"></div></td></tr>
+  <tr><td id="bottom-name" class="pname"></td></tr>
+</table>
+
+<h2 data-i18n="hMoves">■ 手を選ぶ</h2>
+<div id="controls">
+  <label><input type="checkbox" id="hint"> <span data-i18n="chkHint">最善手を表示する</span></label>
+  <button id="surrender" data-i18n="btnSurrender">降参する</button>
+</div>
+<div id="hinttext"></div>
+<div id="moves"></div>
+
+<h2 data-i18n="hLog">■ 記録</h2>
+<div id="log"></div>
+
+<hr>
+<h2 id="rules" data-i18n="hRules">■ あそびかた</h2>
+
+<div class="rules ja">
+<ol>
+  <li>おたがいに左右2つの手があり、最初はどの手も指を1本立てています。</li>
+  <li>自分の番では、次のどちらかを選びます。
+    <ul>
+      <li><b>攻撃</b>: 相手の手ひとつに、自分の手ひとつの指の数を足します。足した結果が5になったらその手は0本、6以上なら5で割った余りになります。0本の手は攻撃できず、0本の手を攻撃することもできません。</li>
+      <li><b>分ける</b>: 自分の片方の手から、もう片方の手へ指を移します。移した先が5以上になったら5で割った余りになります(例: 4,4 → 0,3 / 3,1 → 2,2 / 4,3 → 2,0)。左右を入れ替えるだけの手や、自分の両手を0にする手は選べません。</li>
+    </ul>
+  </li>
+  <li>相手の両手を0本にしたら勝ちです。</li>
+  <li>手番も含めて同じ局面(左右の入れ替えは同じ扱い)が通算5回現れたら引き分けです。</li>
+  <li>「降参する」を押すと、その場で負けになります。</li>
+  <li>「左」「右」は、画面で見て左側の手・右側の手のことです。</li>
+</ol>
+<p class="small">「最善手を表示する」の判定は、最善を尽くしたときの結果を表します(5回同じ局面の引き分けルールは考えに入れていません。「引き分け」は、どちらも勝てずに続く局面のことです)。「N手」は両者の手を合わせた数です。</p>
+</div>
+
+<div class="rules en">
+<ol>
+  <li>Each player has two hands (left and right). At the start every hand shows one finger.</li>
+  <li>On your turn, choose one of the following:
+    <ul>
+      <li><b>Attack</b>: add the finger count of one of your hands to one of the opponent's hands. A total of 5 becomes 0; 6 or more becomes the remainder after dividing by 5. A hand with 0 fingers can neither attack nor be attacked.</li>
+      <li><b>Split</b>: move fingers from one of your hands to the other. If the receiving hand reaches 5 or more, take the remainder after dividing by 5 (e.g. 4,4 → 0,3 / 3,1 → 2,2 / 4,3 → 2,0). You cannot just swap your hands, and you cannot make both of your hands 0.</li>
+    </ul>
+  </li>
+  <li>You win by bringing both of the opponent's hands to 0.</li>
+  <li>If the same position (including whose turn it is; swapping left and right counts as the same) appears 5 times in total, the game is a draw.</li>
+  <li>Press "Surrender" to lose immediately.</li>
+  <li>"Left" and "Right" mean the hand on the left or the right side of the screen.</li>
+</ol>
+<p class="small">The verdict shown by "Show best moves" assumes perfect play and ignores the 5-fold repetition rule ("draw" means neither side can force a win). "N moves" counts the moves of both players together.</p>
+</div>
+
+<hr>
+<p class="center small" data-i18n="footer">わりばし — ブラウザだけで動きます。</p>
+</div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
